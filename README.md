@@ -62,7 +62,34 @@
 - **Date/Time** : Luxon
 - **Notifications** : React Hot Toast
 
-## 📦 Installation
+## � Documentation API
+
+L'API REST est entièrement documentée avec **Swagger/OpenAPI 3.0** via drf-spectacular.
+
+### Interfaces disponibles
+
+Après avoir lancé le serveur backend :
+
+- **📖 Swagger UI** : [http://localhost:8000/api/docs/](http://localhost:8000/api/docs/)
+  - Interface interactive pour tester les endpoints
+  - Schémas de requêtes et réponses détaillés
+  
+- **📄 ReDoc** : [http://localhost:8000/api/redoc/](http://localhost:8000/api/redoc/)
+  - Documentation élégante et lisible
+  - Vue d'ensemble de l'architecture API
+
+- **🔧 Schéma OpenAPI** : [http://localhost:8000/api/schema/](http://localhost:8000/api/schema/)
+  - Schéma JSON brut pour intégrations
+
+### Groupes d'endpoints
+
+- **Authentification** : Inscription, connexion, profils
+- **Médecins** : Liste, recherche, disponibilités, avis
+- **Rendez-vous** : Création, gestion, créneaux disponibles
+- **Chatbot** : Conversations IA avec Gemini
+- **Dashboard Médecin** : Statistiques et gestion d'activité
+
+## �📦 Installation
 
 ### Prérequis
 - Python 3.11+
@@ -248,9 +275,7 @@ Les contributions sont les bienvenues ! Pour contribuer :
 4. Push vers la branche (`git push origin feature/AmazingFeature`)
 5. Ouvrir une Pull Request
 
-## 📝 License
 
-Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
 
 ## 👨‍💻 Auteur
 
@@ -268,7 +293,7 @@ Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de 
 
 Pour toute question ou problème :
 - Ouvrir une [issue](https://github.com/GOLITI/medicine/issues)
-- Email: [votre-email]
+- Email: [marcgoliti429@gmail.com]
 
 ---
 

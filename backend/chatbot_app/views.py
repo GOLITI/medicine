@@ -5,6 +5,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 import os
 from dotenv import load_dotenv
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
+from drf_spectacular.types import OpenApiTypes
 from .models import ChatSession, ChatMessage
 from .services import (
     IntentDetectionService,
@@ -19,6 +21,52 @@ load_dotenv()
 # Instance du service Gemini
 chat_service = GeminiChatService()
 
+@extend_schema(
+    summary="Envoyer un message au chatbot",
+    description="""
+    Envoie un message au chatbot IA qui peut :
+    - Rechercher des médecins par spécialité et localisation
+    - Aider à prendre un rendez-vous
+    - Répondre aux questions générales sur la plateforme
+    
+    Le chatbot utilise Google Gemini 2.0 Flash pour les questions générales.
+    """,
+    parameters=[
+        OpenApiParameter(
+            name='message',
+            type=OpenApiTypes.STR,
+            location=OpenApiParameter.QUERY,
+            description='Message de l\'utilisateur',
+            required=True,
+        ),
+        OpenApiParameter(
+            name='session_id',
+            type=OpenApiTypes.UUID,
+            location=OpenApiParameter.QUERY,
+            description='ID de session (optionnel, sera créé automatiquement si absent)',
+            required=False,
+        ),
+    ],
+    examples=[
+        OpenApiExample(
+            'Recherche de cardiologue',
+            value={
+                'message': 'Je cherche un cardiologue à Paris',
+                'session_id': None
+            },
+            request_only=True,
+        ),
+        OpenApiExample(
+            'Question générale',
+            value={
+                'message': 'Comment prendre rendez-vous ?',
+                'session_id': 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
+            },
+            request_only=True,
+        ),
+    ],
+    tags=['Chatbot'],
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def chat_message(request):
@@ -138,6 +186,20 @@ def chat_message(request):
         'intent': intent_info['intent']
     })
 
+@extend_schema(
+    summary="Récupérer l'historique d'une session de chat",
+    description="Retourne tous les messages d'une session de chat spécifique",
+    parameters=[
+        OpenApiParameter(
+            name='session_id',
+            type=OpenApiTypes.UUID,
+            location=OpenApiParameter.PATH,
+            description='ID de la session de chat',
+            required=True,
+        ),
+    ],
+    tags=['Chatbot'],
+)
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def chat_history(request, session_id):

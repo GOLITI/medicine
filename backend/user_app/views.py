@@ -6,12 +6,45 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from drf_spectacular.utils import extend_schema, OpenApiExample
 from .models import CustomUser, PatientProfile, DoctorProfile
 from .serializers import (
     UserRegistrationSerializer, UserLoginSerializer, 
     UserProfileSerializer, PatientProfileSerializer, DoctorProfileSerializer
 )
 
+@extend_schema(
+    summary="Inscription d'un nouvel utilisateur",
+    description="Crée un compte patient ou médecin avec profil automatique",
+    request=UserRegistrationSerializer,
+    examples=[
+        OpenApiExample(
+            'Patient',
+            value={
+                'email': 'patient@example.com',
+                'password': 'SecurePass123!',
+                'first_name': 'Jean',
+                'last_name': 'Dupont',
+                'role': 'patient',
+                'phone_number': '0612345678'
+            },
+            request_only=True,
+        ),
+        OpenApiExample(
+            'Médecin',
+            value={
+                'email': 'dr.martin@example.com',
+                'password': 'SecurePass123!',
+                'first_name': 'Sophie',
+                'last_name': 'Martin',
+                'role': 'doctor',
+                'phone_number': '0698765432'
+            },
+            request_only=True,
+        ),
+    ],
+    tags=['Authentification'],
+)
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 def register(request):
@@ -27,6 +60,22 @@ def register(request):
         }, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@extend_schema(
+    summary="Connexion utilisateur",
+    description="Authentifie un utilisateur et retourne les tokens JWT",
+    request=UserLoginSerializer,
+    examples=[
+        OpenApiExample(
+            'Connexion',
+            value={
+                'email': 'patient@example.com',
+                'password': 'SecurePass123!'
+            },
+            request_only=True,
+        ),
+    ],
+    tags=['Authentification'],
+)
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 def user_login(request):
@@ -43,6 +92,11 @@ def user_login(request):
         })
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@extend_schema(
+    summary="Obtenir/Modifier le profil utilisateur",
+    description="Récupère ou met à jour les informations de l'utilisateur connecté",
+    tags=['Profil Utilisateur'],
+)
 class UserProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = UserProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -50,6 +104,11 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
     def get_object(self):
         return self.request.user
 
+@extend_schema(
+    summary="Obtenir/Modifier le profil patient",
+    description="Récupère ou met à jour le profil spécifique du patient",
+    tags=['Profil Utilisateur'],
+)
 class PatientProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = PatientProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -57,6 +116,11 @@ class PatientProfileView(generics.RetrieveUpdateAPIView):
     def get_object(self):
         return self.request.user.patientprofile
 
+@extend_schema(
+    summary="Obtenir/Modifier le profil médecin",
+    description="Récupère ou met à jour le profil spécifique du médecin",
+    tags=['Profil Utilisateur'],
+)
 class DoctorProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = DoctorProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -65,6 +129,21 @@ class DoctorProfileView(generics.RetrieveUpdateAPIView):
         return self.request.user.doctorprofile
 
 
+@extend_schema(
+    summary="Changer le mot de passe",
+    description="Permet à l'utilisateur connecté de changer son mot de passe",
+    examples=[
+        OpenApiExample(
+            'Changement de mot de passe',
+            value={
+                'old_password': 'AncienPass123!',
+                'new_password': 'NouveauPass456!'
+            },
+            request_only=True,
+        ),
+    ],
+    tags=['Profil Utilisateur'],
+)
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def change_password(request):

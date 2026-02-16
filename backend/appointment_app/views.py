@@ -5,6 +5,8 @@ from rest_framework.response import Response
 from django.utils import timezone
 from django.db import models
 from datetime import datetime, timedelta
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
+from drf_spectacular.types import OpenApiTypes
 from .models import Appointment, TimeSlot
 from .serializers import (
     AppointmentSerializer, AppointmentCreateSerializer,
@@ -25,6 +27,11 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+@extend_schema(
+    summary="Liste et création de rendez-vous (patient)",
+    description="Retourne les rendez-vous du patient connecté ou crée un nouveau rendez-vous",
+    tags=['Rendez-vous'],
+)
 class AppointmentListView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
     
@@ -39,6 +46,11 @@ class AppointmentListView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         serializer.save(patient=self.request.user, status='scheduled')
 
+@extend_schema(
+    summary="Détails d'un rendez-vous",
+    description="Consultation, modification ou annulation d'un rendez-vous (patient ou médecin)",
+    tags=['Rendez-vous'],
+)
 class AppointmentDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = AppointmentSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -53,6 +65,11 @@ class AppointmentDetailView(generics.RetrieveUpdateDestroyAPIView):
             # Si c'est un patient, montrer ses rendez-vous
             return Appointment.objects.filter(patient=user)
 
+@extend_schema(
+    summary="Rendez-vous du médecin",
+    description="Liste des rendez-vous pour le médecin connecté",
+    tags=['Dashboard Médecin'],
+)
 class DoctorAppointmentListView(generics.ListAPIView):
     serializer_class = AppointmentSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -65,6 +82,35 @@ class DoctorAppointmentListView(generics.ListAPIView):
             return Appointment.objects.filter(doctor=self.request.user.doctorprofile).order_by('-appointment_date')
         return Appointment.objects.none()
 
+@extend_schema(
+    summary="Créneaux disponibles d'un médecin",
+    description="""Génère les créneaux horaires disponibles pour un médecin à une date donnée.
+    Prend en compte les disponibilités, exceptions, durée de consultation et pauses.""",
+    parameters=[
+        OpenApiParameter(
+            name='doctor_id',
+            type=OpenApiTypes.INT,
+            location=OpenApiParameter.PATH,
+            description='ID du médecin',
+            required=True,
+        ),
+        OpenApiParameter(
+            name='date',
+            type=OpenApiTypes.DATE,
+            location=OpenApiParameter.QUERY,
+            description='Date au format YYYY-MM-DD',
+            required=True,
+        ),
+    ],
+    examples=[
+        OpenApiExample(
+            'Exemple de requête',
+            value='/api/appointments/available-time-slots/1/?date=2026-02-20',
+            request_only=True,
+        ),
+    ],
+    tags=['Rendez-vous'],
+)
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def available_time_slots(request, doctor_id):

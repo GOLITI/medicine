@@ -3,6 +3,8 @@ from rest_framework import generics, permissions, filters, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
 from .models import DoctorProfile, Availability, Review, ConsultationType, MedicalAct
 from .serializers import (
     DoctorListSerializer, DoctorDetailSerializer,
@@ -12,6 +14,28 @@ from .serializers import (
 from rest_framework import permissions
 from django.shortcuts import get_object_or_404
 
+@extend_schema(
+    summary="Liste des médecins",
+    description="Retourne la liste des médecins disponibles avec filtres et recherche",
+    parameters=[
+        OpenApiParameter(
+            name='specialty',
+            type=OpenApiTypes.STR,
+            description='Filtrer par spécialité (ex: Cardiology, Dentistry)',
+        ),
+        OpenApiParameter(
+            name='search',
+            type=OpenApiTypes.STR,
+            description='Rechercher par nom ou spécialité',
+        ),
+        OpenApiParameter(
+            name='ordering',
+            type=OpenApiTypes.STR,
+            description='Trier par experience_years ou consultation_fee',
+        ),
+    ],
+    tags=['Médecins'],
+)
 class DoctorListView(generics.ListAPIView):
     queryset = DoctorProfile.objects.filter(is_available=True).order_by('id')
     serializer_class = DoctorListSerializer
@@ -21,11 +45,29 @@ class DoctorListView(generics.ListAPIView):
     search_fields = ['user__first_name', 'user__last_name', 'specialty']
     ordering_fields = ['experience_years', 'consultation_fee']
 
+@extend_schema(
+    summary="Détails d'un médecin",
+    description="Retourne les informations détaillées d'un médecin spécifique",
+    tags=['Médecins'],
+)
 class DoctorDetailView(generics.RetrieveAPIView):
     queryset = DoctorProfile.objects.all()
     serializer_class = DoctorDetailSerializer
     permission_classes = [permissions.AllowAny]
 
+@extend_schema(
+    summary="Disponibilités d'un médecin",
+    description="Retourne les créneaux de disponibilité d'un médecin spécifique",
+    parameters=[
+        OpenApiParameter(
+            name='doctor_id',
+            type=OpenApiTypes.INT,
+            location=OpenApiParameter.PATH,
+            description='ID du médecin',
+        ),
+    ],
+    tags=['Médecins'],
+)
 class AvailabilityView(generics.ListAPIView):
     serializer_class = AvailabilitySerializer
     permission_classes = [permissions.AllowAny]
@@ -35,6 +77,11 @@ class AvailabilityView(generics.ListAPIView):
         return Availability.objects.filter(doctor_id=doctor_id).order_by('day_of_week', 'start_time')
 
 
+@extend_schema(
+    summary="Mes disponibilités (médecin)",
+    description="Liste et création des créneaux de disponibilité pour le médecin connecté",
+    tags=['Dashboard Médecin'],
+)
 class MyAvailabilityListCreate(generics.ListCreateAPIView):
     """List and create availability entries for the authenticated doctor."""
     serializer_class = AvailabilitySerializer
@@ -50,6 +97,11 @@ class MyAvailabilityListCreate(generics.ListCreateAPIView):
         serializer.save(doctor=doctor)
 
 
+@extend_schema(
+    summary="Gérer une disponibilité (médecin)",
+    description="Consultation, modification ou suppression d'un créneau de disponibilité",
+    tags=['Dashboard Médecin'],
+)
 class MyAvailabilityDetail(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = AvailabilitySerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -62,6 +114,19 @@ class MyAvailabilityDetail(generics.RetrieveUpdateDestroyAPIView):
             raise PermissionDenied('Not allowed')
         return obj
 
+@extend_schema(
+    summary="Avis sur un médecin",
+    description="Liste et création d'avis pour un médecin",
+    parameters=[
+        OpenApiParameter(
+            name='doctor_id',
+            type=OpenApiTypes.INT,
+            location=OpenApiParameter.PATH,
+            description='ID du médecin',
+        ),
+    ],
+    tags=['Médecins'],
+)
 class ReviewListView(generics.ListCreateAPIView):
     serializer_class = ReviewSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]

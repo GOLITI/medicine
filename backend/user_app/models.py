@@ -64,7 +64,7 @@ class DoctorProfile(models.Model):
     slot_length_minutes = models.IntegerField(default=30)
     bio = models.TextField(blank=True)
     languages = models.JSONField(default=list)
-    is_available = models.BooleanField(default=True)
+    is_a vailable = models.BooleanField(default=True)
     
     # ========== SYSTÈME DE TARIFICATION AVANCÉ ==========
     accepts_insurance = models.BooleanField(
